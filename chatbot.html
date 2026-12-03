@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Assistant</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #141e30, #243b55);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    background: white;
+    width: 100%;
+    max-width: 650px;
+    padding: 30px;
+    border-radius: 18px;
+    box-shadow: 0 10px 35px #0005;
+}
+
+.heading {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.heading h2 {
+    color: #263b80;
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+.heading p {
+    color: #777;
+}
+
+textarea {
+    width: 100%;
+    height: 130px;
+    padding: 15px;
+    border: 2px solid #ddd;
+    border-radius: 10px;
+    font-size: 16px;
+    outline: none;
+    resize: vertical;
+}
+
+textarea:focus {
+    border-color: #5268d8;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #5268d8, #8045c7);
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.answer-box {
+    background: #f3f5ff;
+    margin-top: 25px;
+    padding: 20px;
+    border-radius: 12px;
+    border-left: 4px solid #5268d8;
+}
+
+.answer-box h3 {
+    color: #263b80;
+    margin-bottom: 12px;
+}
+
+#result {
+    color: #333;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+#result h1, #result h2, #result h3 {
+    margin: 12px 0;
+    color: #263b80;
+}
+
+#result ul, #result ol {
+    padding-left: 25px;
+    margin: 10px 0;
+}
+
+#result pre {
+    background: #202536;
+    color: white;
+    padding: 15px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 12px 0;
+}
+
+#result code {
+    background: #e1e5f5;
+    padding: 3px 5px;
+    border-radius: 4px;
+}
+
+#result pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+}
+
+#result p {
+    margin: 8px 0;
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/lib/marked.umd.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.1/purify.min.js"
+integrity="sha512-Gax0tQQhImGYpKEOVM84Ih7gAPk3ifSw5tI+89dITqqpE0/a8j890GlATmDT/RhsNjkwmtb/zm69uxDUF2RfTg=="
+crossorigin="anonymous"
+referrerpolicy="no-referrer"></script>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="heading">
+        <h2>AI Assistant</h2>
+        <p>Ask anything and get intelligent answers instantly.</p>
+    </div>
+
+    <textarea id="message" placeholder="Enter your question here..."></textarea>
+
+    <button id="submitBtn" onclick="res()">Submit</button>
+
+    <div class="answer-box">
+        <h3>Answer</h3>
+        <div id="result">Your answer will appear here...</div>
+    </div>
+
+</div>
+
+<script>
+
+async function res() {
+
+    var question = document.getElementById("message").value.trim();
+    var result = document.getElementById("result");
+    var button = document.getElementById("submitBtn");
+
+    if (!question) {
+        result.innerText = "Please enter your question!";
+        return;
+    }
+
+    result.innerText = "Loading...";
+    button.disabled = true;
+
+    try {
+
+        var response = await fetch(
+            "https://api.groq.com/openai/v1/chat/completions", {
+
+            method: "POST",
+
+            headers: {
+                "Authorization": "Bearer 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",
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                "model": "openai/gpt-oss-120b",
+
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": question
+                    }
+                ]
+
+            })
+
+        });
+
+        var data = await response.json();
+
+        console.log("API Response:", data);
+
+        if (!response.ok) {
+            throw new Error(data.error?.message || "API request failed");
+        }
+
+        var answer = data.choices[0].message.content;
+
+        // Convert Markdown into HTML
+        var html = marked.parse(answer);
+
+        // Remove unsafe HTML
+        var safeHTML = DOMPurify.sanitize(html);
+
+        // Display formatted answer
+        result.innerHTML = safeHTML;
+
+        console.log("AI Answer:", answer);
+
+    } catch (error) {
+
+        result.innerText = "Error: " + error.message;
+        console.log("Error:", error);
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+}
+
+</script>
+
+</body>
+</html>
